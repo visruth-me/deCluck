@@ -37,12 +37,6 @@ npm run dev                   # http://localhost:5173
 
 The key stays on the server; the browser only talks to `/api`.
 
-**Mock mode is not an agent.** It is a clearly labelled offline stand-in (`llm/mock.ts`) that follows a fixed
-search, inspect, recommend script and classifies emails with keyword rules. It exists so tests and demos run offline.
-The UI shows a MOCK MODE badge. The agent loop, tools, guardrails and approval flow are the same code in both modes.
-
-Tests: `cd server && npm test` (39 tests, no database or API key needed).
-
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | 4000 | API port |
@@ -74,23 +68,6 @@ server/src                      (about 1,500 lines in 16 files)
   stores/            memory.ts (tests, --memory) and mongo.ts (Mongoose schemas + store)
 client/src           App, InboxView, AgentView, RunView (recommendations + activity), HistoryView
 ```
-
-Design decisions worth defending in an interview:
-
-1. **The agent never sees the database.** It only sees tool results. Tools read through store interfaces, and the stores
-   return domain objects. Swapping sample data for Gmail means adding an `EmailProvider` that writes into the same
-   store. No agent, tool or analysis code changes.
-2. **The LLM extracts; code calculates.** The analysis step has the LLM pull dates out as ISO strings (validated by zod).
-   Whether a date is past, and how many days remain, is computed in `buildContext` and returned to the agent as
-   `isPast` / `daysUntil`. The prompt tells the model to trust those fields.
-3. **Guardrails live in code, not in the prompt.** `recommend_email_action` refuses ARCHIVE for an email with an upcoming
-   date and returns an error the model can read and adjust to. The agent has no tool that mutates an email at all.
-   Archiving is reachable only via `POST /api/recommendations/:id/approve`.
-4. **Archive is a status flag.** Nothing is ever deleted. There is no delete code path.
-5. **Errors go back to the model.** Bad JSON, bad arguments, unknown tools, missing ids and guardrail hits are returned as
-   tool results so the model can recover. Unexpected exceptions are logged server-side and shown to the model generically.
-6. **Tool JSON schemas are generated from the same zod schemas used for validation**, so they cannot drift apart.
-7. **Store interfaces are a testing decision too.** The whole agent loop and approval flow are tested against in-memory stores, and `--memory` lets the app run with no database. Everything else is deliberately flat: one file per concern, no layers that only forward calls.
 
 ## The agent's tool-calling workflow
 
@@ -128,23 +105,3 @@ Not implemented (future): Gmail OAuth and sync (the `EmailProvider` seam is read
 streaming agent progress to the UI (the UI waits for the run to finish); authentication and multi-user; Mongo text
 index for large inboxes (search currently scores in JS); embeddings for semantic search; prompt/eval harness for
 comparing models; rate limiting.
-
-## Demo scenarios
-
-1. **Clean up conferences.** "Help me clean up old conference-related emails". The finished Nexus Dev Summit thread gets ARCHIVE;
-   Applied ML Conference (open deadlines) gets KEEP. Approve one archive, reject another, then open Inbox to see the effect.
-2. **Needs attention.** "Find emails that require my attention". Interview invite, assignment due, rent, registration window.
-3. **Safe cleanup.** "Which newsletters and promotions can I archive?" (old digests and the expired promo).
-4. **Guardrail demo (real model).** "Archive everything from Orbital Labs". The interview email has an upcoming date, so an ARCHIVE
-   attempt is refused; open Agent activity to see the red error step and how the model adapted.
-5. **Transparency.** Open History: each run shows goal, every tool call with arguments and returned data, the recommendations
-   and what you decided.
-6. **Related conversations.** "Show me everything related to Orbital Labs".
-
-## Known limitations (honest list)
-
-- The Mongoose stores (`stores/mongo.ts`) were type-checked but **not run against a live MongoDB** while building;
-  everything else was exercised end to end on the in-memory stores. First run with MongoDB is the thing to watch.
-- The OpenAI client was verified against a stubbed HTTP layer (request shape and tool-call parsing), not the live API.
-  Model behaviour (how well it chooses tools) will vary by model; try `gpt-4o` if `gpt-4o-mini` is too eager or too timid.
-- Mock-mode classification is keyword-based and imperfect by design.
