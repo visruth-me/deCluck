@@ -1,107 +1,111 @@
-# DeCluck: an AI inbox assistant with a real tool-calling agent
+# DeCluck
 
-Give DeCluck a goal ("help me clean up old conference emails"). An LLM agent searches your inbox, reads
-emails, checks dates and related conversations, then **proposes** KEEP / ARCHIVE / REVIEW actions with reasons.
-Nothing changes until you approve it. Every step the agent took is stored and visible.
+An AI-powered email organization assistant that helps users find important emails, understand conversations, and decide which emails can be archived.
 
-Stack: React + TypeScript (Vite), Node + Express + TypeScript, MongoDB + Mongoose, OpenAI API (tool calling).
-No Redis, no agent framework: the agent loop is about 100 lines in `server/src/agent.ts`.
+## Features
 
-## Run it
+- **Email Search:** Search and filter emails by sender, subject, category, and content.
+- **Email Analysis:** Extract summaries, categories, dates, and action items from emails.
+- **AI Agent:** Understands user requests and uses tools to search emails, inspect conversations, and make recommendations.
+- **Related Conversations:** Find emails related to a particular person or topic.
+- **Safe Actions:** Review and approve or reject suggested email actions before they are applied.
+- **Activity History:** View previous agent runs, tool calls, and decisions.
 
-You need Node 20+ (developed on 22).
+## Tech Stack
+
+- **Frontend:** React, TypeScript
+- **Backend:** Node.js, Express, TypeScript
+- **Database:** MongoDB
+
+## How It Works
+
+DeCluck uses an LLM-based agent to understand user requests and decide which tools to use.
+
+The agent can search emails, retrieve additional context, and recommend actions. These tools are executed by the backend, which also handles validation and safety checks.
+
+Email actions are not performed automatically. Recommendations are saved for the user to review and approve before they are applied.
+
+The application also includes a mock mode that allows the project to run without an external AI API.
+
+## Running Locally
+
+### 1. Clone the repository
 
 ```bash
-# 1. Backend
+git clone https://github.com/visruth-me/deCluck.git
+cd deCluck
+```
+
+### 2. Start the backend
+
+```bash
 cd server
-cp .env.example .env          # defaults to LLM_MODE=mock (no API key needed)
 npm install
+```
 
-npm run dev:memory            # no database needed; data resets on restart. Fastest way to try it.
-# or, with a real MongoDB:
-docker run -d -p 27017:27017 --name decluck-mongo mongo:7
-npm run dev                   # seeds the sample inbox on first start
-# add  -- --reset  to wipe emails/runs/recommendations first:  npm run dev -- --reset
+Create a `.env` file in the `server` directory using `.env.example` as a reference.
 
-# 2. Frontend (new terminal)
+For mock mode, set:
+
+```env
+LLM_MODE=mock
+```
+
+For a live model, configure the appropriate provider:
+
+```env
+LLM_MODE=live
+LLM_API_KEY=your_api_key
+LLM_BASE_URL=your_provider_base_url
+LLM_MODEL=your_model_name
+```
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+### 3. Start the frontend
+
+Open another terminal:
+
+```bash
 cd client
 npm install
-npm run dev                   # http://localhost:5173
+npm run dev
 ```
 
-**Using a real model.** In `server/.env` set `LLM_MODE=openai` plus `OPENAI_API_KEY`.
-- OpenAI: `OPENAI_MODEL` defaults to `gpt-4o-mini`; any chat model with tool calling works.
-- Any OpenAI-compatible API (Gemini, Groq, Ollama...): also set `OPENAI_BASE_URL`. For Gemini that is
-  `https://generativelanguage.googleapis.com/v1beta/openai/` and `OPENAI_MODEL` must be an exact model id from Google AI Studio.
-- On free tiers, set `ANALYZE_WITH_MOCK=true` so the 36 bulk analysis calls don't eat your quota; the real model is then used only for the agent.
+Open the local URL displayed by Vite.
 
-The key stays on the server; the browser only talks to `/api`.
+## Running Tests
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `PORT` | 4000 | API port |
-| `MONGODB_URI` | `mongodb://localhost:27017/decluck` | database (ignored with `--memory`) |
-| `LLM_MODE` | `mock` | `mock` or `openai` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` | none / `gpt-4o-mini` | real agent |
-| `OPENAI_BASE_URL` | none | point the OpenAI client at another compatible API |
-| `ANALYZE_WITH_MOCK` | `false` | analyze emails with the offline heuristic even in openai mode |
-| `AGENT_MAX_STEPS` | 8 | max LLM round-trips per run |
-| `AGENT_MAX_TOOL_CALLS` | 30 | max tool executions per run |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | CORS allow-list |
+From the `server` directory:
 
-## Architecture
-
-```
-server/src                      (about 1,500 lines in 16 files)
-  types.ts           domain types (Email, Recommendation, AgentRun...) + the store interfaces
-  config.ts          env parsing and validation (zod)
-  sampleEmails.ts    36 realistic sample emails, dated relative to "now"
-  ingestion.ts       EmailProvider interface + SampleEmailProvider + ingestEmails (Gmail would be a 2nd provider)
-  analysis.ts        LLM extraction -> zod validation -> one retry -> store
-  emails.ts          search, related-email scoring, date/context maths: plain code, no LLM
-  tools.ts           the 5 agent tools (zod schema + handler each); the ARCHIVE guardrail lives here
-  agent.ts           system prompt + the tool-calling loop
-  approval.ts        approve / reject; the ONLY code path that changes an email
-  app.ts             Express routes with zod-validated input
-  index.ts           entry point (flags: --memory, --reset)
-  llm/index.ts       LLMClient interface + factory;  openai.ts (real, any OpenAI-compatible API);  mock.ts (offline)
-  stores/            memory.ts (tests, --memory) and mongo.ts (Mongoose schemas + store)
-client/src           App, InboxView, AgentView, RunView (recommendations + activity), HistoryView
+```bash
+npm test
 ```
 
-## The agent's tool-calling workflow
+To check TypeScript compilation:
 
-```
-user goal ──► runAgent
-  loop (max AGENT_MAX_STEPS model calls, max AGENT_MAX_TOOL_CALLS tool runs):
-     LLM.chat(messages, tool definitions)
-        ├─ returns tool calls ─► for each call:
-        │       parse JSON ─► validate with zod ─► run handler ─► record step (args, result, error?, ms)
-        │       append result as a "tool" message ─► save run ─► next turn
-        └─ returns plain text ─► that is the final answer ─► stop
-  if the step limit is hit: one last call with no tools asking for a summary (status = max_steps)
+```bash
+npm run build
 ```
 
-| Tool | Purpose |
-|---|---|
-| `search_emails` | keywords plus filters (sender, category, status, dates); compact results |
-| `get_email_details` | full body of one email |
-| `search_related_emails` | same thread / sender / shared entities / topic, each with a reason |
-| `get_email_context` | extracted dates with `isPast` and `daysUntil`, action items, age |
-| `recommend_email_action` | records a PENDING KEEP / ARCHIVE / REVIEW with a reason (guardrailed) |
+## Current Limitations
 
-Example, "clean up old conference emails": the model searches `conference`, calls `get_email_context` on each hit,
-may call `search_related_emails` on a thread it is about to archive, then calls `recommend_email_action` per email and
-writes a summary. Nothing in that order is hard-coded; a different goal produces different tool use.
+- Uses sample email data instead of connecting to a real Gmail inbox.
+- Email archiving is simulated within the application.
+- Mock mode uses predefined logic rather than an actual LLM.
+- Live model behaviour depends on the configured provider and model.
 
-## Implemented vs future
+## Future Improvements
 
-Implemented: sample inbox (36 emails: conferences, jobs, newsletters, receipts, personal, academic, promos, expired items,
-threads); LLM analysis with zod validation and retry; five tools; the agent loop with step and tool budgets and error
-recovery; recommendations; approve / reject; simulated archive; run history with tool calls, results and decisions;
-dashboard (stats, search and filter, detail view, agent chat, activity trace, history); mock mode; tests.
+- Gmail integration and email synchronisation.
+- User authentication.
+- Support for undoing archived actions.
+- Improved email search and agent responses.
 
-Not implemented (future): Gmail OAuth and sync (the `EmailProvider` seam is ready); un-archive / undo; bulk approve;
-streaming agent progress to the UI (the UI waits for the run to finish); authentication and multi-user; Mongo text
-index for large inboxes (search currently scores in JS); embeddings for semantic search; prompt/eval harness for
-comparing models; rate limiting.
+---
+
+**Note:** This project is a work in progress.
