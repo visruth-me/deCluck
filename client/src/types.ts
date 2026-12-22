@@ -26,4 +26,4 @@ export interface AgentRun {
 }
 export interface RunDetail { run: AgentRun; recommendations: Recommendation[] }
 export interface RunListItem { id: string; goal: string; status: AgentRun["status"]; mode: string; startedAt: string; steps: number; recommendations: number; approved: number; rejected: number; pending: number }
-export interface Health { ok: boolean; llmMode: "openai" | "mock"; model: string }
+export interface Health { ok: boolean; llmMode: "live" | "mock"; model: string }

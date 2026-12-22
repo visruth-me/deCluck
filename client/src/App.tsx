@@ -34,7 +34,7 @@ export default function App() {
           ))}
         </nav>
         {health && (
-          <span className={`mode ${health.llmMode}`} title={health.llmMode === "mock" ? "Offline scripted stand-in, not a real model. Set LLM_MODE=openai for the real agent." : "Real LLM with tool calling"}>
+          <span className={`mode ${health.llmMode}`} title={health.llmMode === "mock" ? "Offline scripted stand-in, not a real model. Set LLM_MODE=live for the real agent." : "Real LLM with tool calling"}>
             {health.llmMode === "mock" ? "MOCK MODE" : health.model}
           </span>
         )}

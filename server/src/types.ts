@@ -86,7 +86,7 @@ export type RunStatus = "running" | "completed" | "max_steps" | "failed";
 export interface AgentRun {
   id: string;
   goal: string;
-  mode: string; // "openai" | "mock"
+  mode: string; // "live" | "mock"
   model: string;
   status: RunStatus;
   steps: AgentStep[];

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OpenAIClient } from "../src/llm/openai";
+import { LiveLLMClient } from "../src/llm/live";
 import { toolSpecs } from "../src/tools";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -13,10 +13,10 @@ function stubFetch(responseMessage: object) {
 }
 const sentBody = (f: ReturnType<typeof stubFetch>) => JSON.parse(((f.mock.calls[0] as any)[1] as RequestInit).body as string);
 
-describe("OpenAIClient (network stubbed)", () => {
+describe("LiveLLMClient (network stubbed)", () => {
   it("sends tools, maps tool-call history, and parses tool calls from the reply", async () => {
     const f = stubFetch({ role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "search_emails", arguments: '{"query":"conference"}' } }] });
-    const res = await new OpenAIClient("sk-test", "gpt-test").chat({
+    const res = await new LiveLLMClient("sk-test", "gpt-test").chat({
       messages: [
         { role: "system", content: "sys" },
         { role: "user", content: "goal" },
@@ -37,7 +37,7 @@ describe("OpenAIClient (network stubbed)", () => {
 
   it("requests a JSON object for analysis and returns plain content", async () => {
     const f = stubFetch({ role: "assistant", content: '{"a":1}' });
-    const res = await new OpenAIClient("sk-test", "gpt-test").chat({ messages: [{ role: "user", content: "x" }], json: true });
+    const res = await new LiveLLMClient("sk-test", "gpt-test").chat({ messages: [{ role: "user", content: "x" }], json: true });
     expect(res).toEqual({ content: '{"a":1}', toolCalls: [] });
     expect(sentBody(f).response_format).toEqual({ type: "json_object" });
     expect(sentBody(f).tools).toBeUndefined();
@@ -45,7 +45,7 @@ describe("OpenAIClient (network stubbed)", () => {
 
   it("sends requests to a custom base URL (e.g. Gemini's OpenAI-compatible endpoint)", async () => {
     const f = stubFetch({ role: "assistant", content: "hi" });
-    await new OpenAIClient("key", "some-model", "https://example.test/v1beta/openai/").chat({ messages: [{ role: "user", content: "x" }] });
+    await new LiveLLMClient("key", "some-model", "https://example.test/v1beta/openai/").chat({ messages: [{ role: "user", content: "x" }] });
     expect(String((f.mock.calls[0] as any)[0])).toBe("https://example.test/v1beta/openai/chat/completions");
   });
 });

@@ -1,9 +1,9 @@
 // The only thing the agent and analyzer know about "the model".
-// OpenAIClient talks to a real API; MockLLMClient lets tests and demos run offline.
+// LiveLLMClient talks to a real model over the network; MockLLMClient lets tests and demos run offline.
 
 import type { Config } from "../config";
 import { MockLLMClient } from "./mock";
-import { OpenAIClient } from "./openai";
+import { LiveLLMClient } from "./live";
 
 export interface ToolCall {
   id: string;
@@ -34,11 +34,11 @@ export interface ChatResponse {
 }
 
 export interface LLMClient {
-  readonly mode: "openai" | "mock";
+  readonly mode: "live" | "mock";
   readonly model: string;
   chat(req: ChatRequest): Promise<ChatResponse>;
 }
 
 export function createLLM(cfg: Config): LLMClient {
-  return cfg.LLM_MODE === "openai" ? new OpenAIClient(cfg.OPENAI_API_KEY!, cfg.OPENAI_MODEL, cfg.OPENAI_BASE_URL) : new MockLLMClient();
+  return cfg.LLM_MODE === "live" ? new LiveLLMClient(cfg.LLM_API_KEY!, cfg.LLM_MODEL!, cfg.LLM_BASE_URL) : new MockLLMClient();
 }

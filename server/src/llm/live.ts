@@ -1,8 +1,11 @@
+// The "openai" npm package is just an HTTP client for the chat-completions API format.
+// Many providers (Gemini, Groq, Ollama...) copy that format, so one client works for all of them:
+// choose the provider with LLM_BASE_URL and LLM_MODEL.
 import OpenAI from "openai";
 import type { ChatMessage, ChatRequest, ChatResponse, LLMClient } from "./index";
 
-export class OpenAIClient implements LLMClient {
-  readonly mode = "openai" as const;
+export class LiveLLMClient implements LLMClient {
+  readonly mode = "live" as const;
   private client: OpenAI;
   constructor(apiKey: string, readonly model: string, baseURL?: string) {
     this.client = new OpenAI({ apiKey, baseURL });
@@ -11,7 +14,7 @@ export class OpenAIClient implements LLMClient {
   async chat(req: ChatRequest): Promise<ChatResponse> {
     const res = await this.client.chat.completions.create({
       model: this.model,
-      messages: req.messages.map(toOpenAIMessage) as any,
+      messages: req.messages.map(toWireMessage) as any,
       ...(req.tools?.length
         ? { tools: req.tools.map((t) => ({ type: "function" as const, function: { name: t.name, description: t.description, parameters: t.parameters } })) }
         : {}),
@@ -27,7 +30,7 @@ export class OpenAIClient implements LLMClient {
   }
 }
 
-function toOpenAIMessage(m: ChatMessage) {
+function toWireMessage(m: ChatMessage) {
   if (m.role === "assistant") {
     return {
       role: "assistant",

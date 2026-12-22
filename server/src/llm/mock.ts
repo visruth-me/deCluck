@@ -5,7 +5,7 @@ import type { ChatMessage, ChatRequest, ChatResponse, LLMClient, ToolCall } from
  * OFFLINE STAND-IN, NOT AN AGENT.
  * It exists so tests and demos run without an API key. It follows a fixed
  * search -> inspect -> recommend -> summarise script and uses keyword rules for analysis.
- * The real reasoning lives in OpenAIClient; the loop, tools and guardrails around this
+ * The real reasoning lives in LiveLLMClient; the loop, tools and guardrails around this
  * class are the same code in both modes.
  */
 export class MockLLMClient implements LLMClient {
