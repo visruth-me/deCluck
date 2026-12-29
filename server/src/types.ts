@@ -33,7 +33,6 @@ export interface EmailAnalysis {
   dates: EmailDate[];
   actionItems: string[];
   entities: string[];
-  analyzedAt: string;
   model: string;
 }
 
@@ -46,13 +45,11 @@ export interface RawEmail {
   subject: string;
   body: string;
   receivedAt: Date;
-  labels: string[];
 }
 
 export interface Email extends RawEmail {
   id: string;
   status: EmailStatus;
-  archivedAt?: Date;
   analysis?: EmailAnalysis;
 }
 
@@ -73,12 +70,10 @@ export interface Recommendation {
 
 export interface AgentStep {
   index: number;
-  thought?: string; // any text the model wrote alongside its tool call
   tool: string;
   args: unknown;
   result: unknown;
   isError: boolean;
-  durationMs: number;
 }
 
 export type RunStatus = "running" | "completed" | "max_steps" | "failed";
@@ -94,7 +89,6 @@ export interface AgentRun {
   finalAnswer?: string;
   error?: string;
   startedAt: Date;
-  finishedAt?: Date;
 }
 
 // ----------------------------------------------------- data-access interfaces
@@ -127,7 +121,6 @@ export interface RunStore {
 export interface RecommendationFilter {
   status?: Recommendation["status"];
   runId?: string;
-  emailId?: string;
 }
 
 export interface RecommendationStore {

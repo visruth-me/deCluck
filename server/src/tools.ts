@@ -60,7 +60,7 @@ const getEmailDetails: Tool<z.infer<typeof detailsArgs>> = {
   schema: detailsArgs,
   async handler({ emailId }, ctx) {
     const e = await requireEmail(ctx, emailId);
-    return { ...toSummary(e), labels: e.labels, threadId: e.threadId, body: e.body };
+    return { ...toSummary(e), threadId: e.threadId, body: e.body };
   },
 };
 

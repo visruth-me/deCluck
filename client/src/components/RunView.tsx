@@ -66,9 +66,8 @@ export function RunView({ detail, onChanged, onOpenEmail }: Props) {
         <ol className="steps">
           {run.steps.map((s) => (
             <li key={s.index} className={s.isError ? "step error" : "step"}>
-              {s.thought && <p className="thought">💭 {s.thought}</p>}
               <details>
-                <summary><code>{s.tool}</code> {summarizeArgs(s.args)} <span className="ms">{s.durationMs} ms</span>{s.isError && <span className="badge act-ARCHIVE">error</span>}</summary>
+                <summary><code>{s.tool}</code> {summarizeArgs(s.args)}{s.isError && <span className="badge act-ARCHIVE">error</span>}</summary>
                 <div className="io"><b>Arguments</b><pre>{JSON.stringify(s.args, null, 2)}</pre><b>Result returned to the agent</b><pre>{JSON.stringify(s.result, null, 2)}</pre></div>
               </details>
             </li>

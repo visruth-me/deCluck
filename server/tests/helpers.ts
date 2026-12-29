@@ -11,7 +11,7 @@ export const now = () => NOW;
 export async function seededStores() {
   const stores = createMemoryStores();
   await ingestEmails(new SampleEmailProvider(now), stores.emails);
-  await analyzePending(stores.emails, new MockLLMClient(), { now: NOW });
+  await analyzePending(stores.emails, new MockLLMClient());
   return stores;
 }
 

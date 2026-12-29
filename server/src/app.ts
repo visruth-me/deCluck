@@ -3,7 +3,6 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import { z } from "zod";
 import { runAgent } from "./agent";
-import { analyzeEmail, analyzePending } from "./analysis";
 import { ApprovalError, decideRecommendation } from "./approval";
 import { searchEmails, toSummary } from "./emails";
 import type { LLMClient } from "./llm";
@@ -57,22 +56,10 @@ export function createApp(deps: AppDeps) {
     });
   }));
 
-  app.post("/api/emails/analyze", asyncRoute(async (_req, res) => {
-    res.json(await analyzePending(stores.emails, llm, { now: now() }));
-  }));
-
   app.get("/api/emails/:id", asyncRoute(async (req, res) => {
     const email = await stores.emails.get(String(req.params.id));
     if (!email) return res.status(404).json({ error: "Email not found" });
-    res.json({ email: { ...toSummary(email), body: email.body, labels: email.labels, threadId: email.threadId, archivedAt: email.archivedAt ?? null, analysis: email.analysis ?? null } });
-  }));
-
-  app.post("/api/emails/:id/analyze", asyncRoute(async (req, res) => {
-    const email = await stores.emails.get(String(req.params.id));
-    if (!email) return res.status(404).json({ error: "Email not found" });
-    const analysis = await analyzeEmail(email, llm, now());
-    await stores.emails.setAnalysis(email.id, analysis);
-    res.json({ analysis });
+    res.json({ email: { ...toSummary(email), body: email.body, threadId: email.threadId, analysis: email.analysis ?? null } });
   }));
 
   // -------------------------------------------------------------- agent

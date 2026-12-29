@@ -15,10 +15,10 @@ export function buildSampleEmails(now: Date = new Date()): RawEmail[] {
 
   let n = 0;
   const mail = (
-    daysAgo: number, thread: string, fromName: string, fromAddress: string, subject: string, body: string, labels: string[] = ["INBOX"],
+    daysAgo: number, thread: string, fromName: string, fromAddress: string, subject: string, body: string,
   ): RawEmail => ({
     externalId: `sample-${String(++n).padStart(3, "0")}`,
-    threadId: thread, fromName, fromAddress, subject, body: body.trim(), receivedAt: ago(daysAgo), labels,
+    threadId: thread, fromName, fromAddress, subject, body: body.trim(), receivedAt: ago(daysAgo),
   });
 
   return [

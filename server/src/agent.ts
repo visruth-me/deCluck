@@ -72,8 +72,7 @@ export async function runAgent(goal: string, deps: AgentDeps): Promise<AgentRun>
 
       messages.push({ role: "assistant", content: res.content, toolCalls: res.toolCalls });
       for (const call of res.toolCalls) {
-        const step: AgentStep = { index: run.steps.length + 1, thought: res.content ?? undefined, tool: call.name, args: null, result: null, isError: false, durationMs: 0 };
-        const started = Date.now();
+        const step: AgentStep = { index: run.steps.length + 1, tool: call.name, args: null, result: null, isError: false };
         if (toolCalls >= maxToolCalls) {
           step.isError = true;
           step.result = { error: `Tool call budget (${maxToolCalls}) exhausted. Stop calling tools and write your final answer.` };
@@ -81,7 +80,6 @@ export async function runAgent(goal: string, deps: AgentDeps): Promise<AgentRun>
           toolCalls++;
           await executeTool(call, tools, { stores, runId: run.id, now }, step);
         }
-        step.durationMs = Date.now() - started;
         run.steps.push(step);
         messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: clip(JSON.stringify(step.result)) });
       }
@@ -101,7 +99,6 @@ export async function runAgent(goal: string, deps: AgentDeps): Promise<AgentRun>
     run.error = err instanceof Error ? err.message : String(err);
   }
 
-  run.finishedAt = now();
   await stores.runs.save(run);
   return run;
 }

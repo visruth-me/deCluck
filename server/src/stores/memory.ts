@@ -41,7 +41,6 @@ class MemoryEmailStore implements EmailStore {
     const e = this.items.get(id);
     if (!e) return;
     e.status = status;
-    e.archivedAt = status === "ARCHIVED" ? new Date() : undefined;
   }
   clear() { this.items.clear(); }
 }
@@ -79,7 +78,7 @@ class MemoryRecommendationStore implements RecommendationStore {
   async get(id: string) { const r = this.items.get(id); return r ? { ...r } : null; }
   async list(f: RecommendationFilter = {}) {
     return [...this.items.values()]
-      .filter((r) => (!f.status || r.status === f.status) && (!f.runId || r.runId === f.runId) && (!f.emailId || r.emailId === f.emailId))
+      .filter((r) => (!f.status || r.status === f.status) && (!f.runId || r.runId === f.runId))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .map((r) => ({ ...r }));
   }

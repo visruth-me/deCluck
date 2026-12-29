@@ -28,7 +28,7 @@ Do NOT decide whether a date is in the past or future; that is computed elsewher
 
 export class AnalysisError extends Error {}
 
-export async function analyzeEmail(email: Email, llm: LLMClient, now = new Date()): Promise<EmailAnalysis> {
+export async function analyzeEmail(email: Email, llm: LLMClient): Promise<EmailAnalysis> {
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: JSON.stringify({ receivedAt: email.receivedAt.toISOString().slice(0, 10), from: `${email.fromName} <${email.fromAddress}>`, subject: email.subject, body: email.body }) },
@@ -39,7 +39,7 @@ export async function analyzeEmail(email: Email, llm: LLMClient, now = new Date(
     const res = await llm.chat({ messages, json: true });
     try {
       const parsed = AnalysisOutputSchema.parse(JSON.parse(res.content ?? ""));
-      return { ...parsed, analyzedAt: now.toISOString(), model: llm.model };
+      return { ...parsed, model: llm.model };
     } catch (err) {
       lastError = err instanceof z.ZodError ? err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : String(err);
       // Retry once, telling the model exactly what was wrong.
@@ -51,14 +51,14 @@ export async function analyzeEmail(email: Email, llm: LLMClient, now = new Date(
 }
 
 /** Analyze every email that has no analysis yet. One failure never blocks the rest. */
-export async function analyzePending(store: EmailStore, llm: LLMClient, opts: { concurrency?: number; now?: Date } = {}) {
+export async function analyzePending(store: EmailStore, llm: LLMClient, opts: { concurrency?: number } = {}) {
   const pending = (await store.list()).filter((e) => !e.analysis);
   const result = { analyzed: 0, failed: [] as { emailId: string; error: string }[] };
   const queue = [...pending];
   const worker = async () => {
     for (let e = queue.shift(); e; e = queue.shift()) {
       try {
-        await store.setAnalysis(e.id, await analyzeEmail(e, llm, opts.now));
+        await store.setAnalysis(e.id, await analyzeEmail(e, llm));
         result.analyzed++;
       } catch (err) {
         result.failed.push({ emailId: e.id, error: err instanceof Error ? err.message : String(err) });

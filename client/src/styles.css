@@ -60,7 +60,7 @@ button { font: inherit; cursor: pointer; }
 .step { border-left: 3px solid var(--line); padding: 4px 0 4px 12px; margin-bottom: 8px; } .step.error { border-color: #fda29b; }
 .step summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .step code { background: #eef2ff; color: var(--brand); padding: 1px 6px; border-radius: 4px; font-weight: 600; }
-.args, .ms { color: var(--muted); font-size: 12px; } .thought { margin: 0 0 4px; color: var(--muted); font-size: 13px; font-style: italic; }
+.args { color: var(--muted); font-size: 12px; }
 pre { background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px; overflow: auto; max-height: 280px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 
 .inbox { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 16px; align-items: start; }

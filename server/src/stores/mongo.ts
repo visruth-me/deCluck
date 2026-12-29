@@ -14,7 +14,6 @@ const analysisSchema = new Schema(
     dates: [{ label: String, date: String, kind: String, _id: false }],
     actionItems: [String],
     entities: [String],
-    analyzedAt: String,
     model: String,
   },
   { _id: false },
@@ -28,14 +27,12 @@ const emailSchema = new Schema({
   subject: String,
   body: String,
   receivedAt: { type: Date, index: true },
-  labels: [String],
   status: { type: String, enum: ["INBOX", "ARCHIVED"], default: "INBOX", index: true },
-  archivedAt: Date,
   analysis: analysisSchema,
 });
 
 const stepSchema = new Schema(
-  { index: Number, thought: String, tool: String, args: Schema.Types.Mixed, result: Schema.Types.Mixed, isError: Boolean, durationMs: Number },
+  { index: Number, tool: String, args: Schema.Types.Mixed, result: Schema.Types.Mixed, isError: Boolean },
   { _id: false },
 );
 
@@ -49,7 +46,6 @@ const runSchema = new Schema({
   finalAnswer: String,
   error: String,
   startedAt: Date,
-  finishedAt: Date,
 });
 
 const recommendationSchema = new Schema({
@@ -77,7 +73,7 @@ function toEmail(d: any): Email {
   return {
     id: String(o._id), externalId: o.externalId, threadId: o.threadId, fromName: o.fromName,
     fromAddress: o.fromAddress, subject: o.subject, body: o.body, receivedAt: o.receivedAt,
-    labels: o.labels ?? [], status: o.status, archivedAt: o.archivedAt ?? undefined,
+    status: o.status,
     analysis: o.analysis?.topic ? { ...o.analysis, dates: o.analysis.dates ?? [] } : undefined,
   };
 }
@@ -86,7 +82,7 @@ function toRun(d: any): AgentRun {
   return {
     id: String(o._id), goal: o.goal, mode: o.mode, model: o.model, status: o.status,
     steps: o.steps ?? [], llmCalls: o.llmCalls ?? 0, finalAnswer: o.finalAnswer ?? undefined,
-    error: o.error ?? undefined, startedAt: o.startedAt, finishedAt: o.finishedAt ?? undefined,
+    error: o.error ?? undefined, startedAt: o.startedAt,
   };
 }
 function toRec(d: any): Recommendation {
@@ -131,7 +127,7 @@ class MongoEmailStore implements EmailStore {
     await EmailModel.updateOne({ _id: id }, { $set: { analysis } });
   }
   async setStatus(id: string, status: Email["status"]) {
-    await EmailModel.updateOne({ _id: id }, status === "ARCHIVED" ? { $set: { status, archivedAt: new Date() } } : { $set: { status }, $unset: { archivedAt: 1 } });
+    await EmailModel.updateOne({ _id: id }, { $set: { status } });
   }
 }
 
