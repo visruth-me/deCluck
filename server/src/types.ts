@@ -102,8 +102,11 @@ export interface EmailFilter {
   after?: Date;
 }
 
+export interface StatsGroup { status: EmailStatus; category: Category | "unanalyzed"; n: number }
+
 export interface EmailStore {
   list(filter?: EmailFilter): Promise<Email[]>;
+  countGroups(): Promise<StatsGroup[]>;
   get(id: string): Promise<Email | null>;
   /** Insert emails that are not stored yet (matched by externalId). Returns how many were new. */
   insertNew(emails: RawEmail[]): Promise<number>;
@@ -128,6 +131,7 @@ export interface RecommendationStore {
   upsertForRun(rec: Pick<Recommendation, "runId" | "emailId" | "action" | "reason">): Promise<Recommendation>;
   get(id: string): Promise<Recommendation | null>;
   list(filter?: RecommendationFilter): Promise<Recommendation[]>;
+  count(filter?: RecommendationFilter): Promise<number>;
   save(rec: Recommendation): Promise<void>;
 }
 

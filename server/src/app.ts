@@ -4,7 +4,7 @@ import helmet from "helmet";
 import { z } from "zod";
 import { runAgent } from "./agent";
 import { ApprovalError, decideRecommendation } from "./approval";
-import { searchEmails, toSummary } from "./emails";
+import { foldStats, searchEmails, toSummary } from "./emails";
 import type { LLMClient } from "./llm";
 import { CATEGORIES, type Stores } from "./types";
 
@@ -42,18 +42,11 @@ export function createApp(deps: AppDeps) {
   }));
 
   app.get("/api/emails/stats", asyncRoute(async (_req, res) => {
-    const all = await stores.emails.list();
-    const byCategory: Record<string, number> = {};
-    for (const e of all) { const c = e.analysis?.category ?? "unanalyzed"; byCategory[c] = (byCategory[c] ?? 0) + 1; }
-    const pending = await stores.recommendations.list({ status: "PENDING" });
-    res.json({
-      total: all.length,
-      inbox: all.filter((e) => e.status === "INBOX").length,
-      archived: all.filter((e) => e.status === "ARCHIVED").length,
-      unanalyzed: all.filter((e) => !e.analysis).length,
-      pendingRecommendations: pending.length,
-      byCategory,
-    });
+    const [groups, pendingRecommendations] = await Promise.all([
+      stores.emails.countGroups(),
+      stores.recommendations.count({ status: "PENDING" }),
+    ]);
+    res.json({ ...foldStats(groups), pendingRecommendations });
   }));
 
   app.get("/api/emails/:id", asyncRoute(async (req, res) => {

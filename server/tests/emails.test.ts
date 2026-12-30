@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContext, findRelated, searchEmails } from "../src/emails";
+import { buildContext, findRelated, foldStats, searchEmails } from "../src/emails";
 import { NOW, findBySubject, seededStores } from "./helpers";
 
 describe("buildContext (deterministic date maths)", () => {
@@ -73,5 +73,16 @@ describe("search and related emails", () => {
     expect(related[0]!.reasons).toContain("same thread");
     expect(related.some((r) => r.email.subject.includes("Receipt"))).toBe(true);
     expect(related.find((r) => r.email.id === source.id)).toBeUndefined();
+  });
+});
+
+describe("foldStats", () => {
+  it("sums grouped counts into the stats numbers", () => {
+    const stats = foldStats([
+      { status: "INBOX", category: "newsletter", n: 3 },
+      { status: "ARCHIVED", category: "newsletter", n: 2 },
+      { status: "INBOX", category: "unanalyzed", n: 4 },
+    ]);
+    expect(stats).toEqual({ total: 9, inbox: 7, archived: 2, unanalyzed: 4, byCategory: { newsletter: 5, unanalyzed: 4 } });
   });
 });

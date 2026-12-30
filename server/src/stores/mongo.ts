@@ -1,7 +1,7 @@
 import mongoose, { Schema, isValidObjectId, model } from "mongoose";
 import {
   CATEGORIES, type AgentRun, type Email, type EmailFilter, type EmailStore, type RawEmail, type Recommendation, type RecommendationFilter,
-  type RecommendationStore, type RunStore, type Stores,
+  type RecommendationStore, type RunStore, type StatsGroup, type Stores,
 } from "../types";
 
 // ---------------------------------------------------------------- schemas
@@ -109,6 +109,12 @@ class MongoEmailStore implements EmailStore {
     }
     return (await EmailModel.find(q).sort({ receivedAt: -1 })).map(toEmail);
   }
+  async countGroups() {
+    const rows = await EmailModel.aggregate<{ _id: { status: StatsGroup["status"]; category: StatsGroup["category"] }; n: number }>([
+      { $group: { _id: { status: "$status", category: { $ifNull: ["$analysis.category", "unanalyzed"] } }, n: { $sum: 1 } } },
+    ]);
+    return rows.map((r) => ({ status: r._id.status, category: r._id.category, n: r.n }));
+  }
   async get(id: string) {
     if (!isValidObjectId(id)) return null;
     const d = await EmailModel.findById(id);
@@ -164,6 +170,7 @@ class MongoRecommendationStore implements RecommendationStore {
   async list(f: RecommendationFilter = {}) {
     return (await RecommendationModel.find(f).sort({ createdAt: -1 })).map(toRec);
   }
+  async count(f: RecommendationFilter = {}) { return RecommendationModel.countDocuments(f); }
   async save(rec: Recommendation) {
     const { id, ...rest } = rec;
     await RecommendationModel.updateOne({ _id: id }, { $set: rest });

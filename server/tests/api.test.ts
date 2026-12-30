@@ -31,6 +31,8 @@ describe("email API", () => {
     const stats = (await request(app).get("/api/emails/stats")).body;
     expect(stats.total).toBe(stats.inbox + stats.archived);
     expect(stats.unanalyzed).toBe(0);
+    expect(Object.values(stats.byCategory as Record<string, number>).reduce((a, b) => a + b, 0)).toBe(stats.total);
+    expect(stats.pendingRecommendations).toBe(0);
   });
 });
 

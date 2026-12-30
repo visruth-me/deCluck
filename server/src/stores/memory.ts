@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type {
-  AgentRun, Email, EmailFilter, EmailStore, RawEmail, Recommendation, RecommendationFilter, RecommendationStore, RunStore, Stores,
+  AgentRun, Email, EmailFilter, EmailStore, RawEmail, Recommendation, RecommendationFilter, RecommendationStore, RunStore, StatsGroup, Stores,
 } from "../types";
 
 function matchesEmailFilter(e: Email, f: EmailFilter = {}): boolean {
@@ -22,7 +22,21 @@ class MemoryEmailStore implements EmailStore {
       .filter((e) => matchesEmailFilter(e, filter))
       .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime());
   }
-  async get(id: string) { return this.items.get(id) ?? null; }
+  async countGroups() {
+    const groups = new Map<string, StatsGroup>();
+    for (const e of this.items.values()) {
+      const category = e.analysis?.category ?? "unanalyzed";
+      const key = `${e.status}|${category}`;
+      const g = groups.get(key) ?? { status: e.status, category, n: 0 };
+      g.n++;
+      groups.set(key, g);
+    }
+    return [...groups.values()];
+  }
+
+  async get(id: string) {
+    return this.items.get(id) ?? null;
+  }
   async insertNew(emails: RawEmail[]) {
     const known = new Set([...this.items.values()].map((e) => e.externalId));
     let added = 0;
@@ -81,6 +95,9 @@ class MemoryRecommendationStore implements RecommendationStore {
       .filter((r) => (!f.status || r.status === f.status) && (!f.runId || r.runId === f.runId))
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .map((r) => ({ ...r }));
+  }
+  async count(f: RecommendationFilter = {}) {
+    return [...this.items.values()].filter((r) => (!f.status || r.status === f.status) && (!f.runId || r.runId === f.runId)).length;
   }
   async save(rec: Recommendation) { this.items.set(rec.id, { ...rec }); }
   clear() { this.items.clear(); }
