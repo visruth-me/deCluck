@@ -35,6 +35,18 @@ describe("LiveLLMClient (network stubbed)", () => {
     expect(body.response_format).toBeUndefined();
   });
 
+  it("echoes Gemini's thought signature back on tool calls", async () => {
+    const sig = { google: { thought_signature: "abc123" } };
+    const f = stubFetch({ role: "assistant", content: null, tool_calls: [{ id: "c1", type: "function", function: { name: "search_emails", arguments: "{}" }, extra_content: sig }] });
+    const res = await new LiveLLMClient("key", "m").chat({ messages: [{ role: "user", content: "x" }] });
+    expect(res.toolCalls[0]!.extra).toEqual(sig);
+
+    const f2 = stubFetch({ role: "assistant", content: "ok" });
+    await new LiveLLMClient("key", "m").chat({ messages: [{ role: "assistant", content: null, toolCalls: res.toolCalls }] });
+    expect(sentBody(f2).messages[0].tool_calls[0].extra_content).toEqual(sig);
+    void f;
+  });
+
   it("requests a JSON object for analysis and returns plain content", async () => {
     const f = stubFetch({ role: "assistant", content: '{"a":1}' });
     const res = await new LiveLLMClient("sk-test", "gpt-test").chat({ messages: [{ role: "user", content: "x" }], json: true });

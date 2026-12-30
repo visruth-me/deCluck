@@ -8,7 +8,7 @@ export class LiveLLMClient implements LLMClient {
   readonly mode = "live" as const;
   private client: OpenAI;
   constructor(apiKey: string, readonly model: string, baseURL?: string) {
-    this.client = new OpenAI({ apiKey, baseURL });
+    this.client = new OpenAI({ apiKey, baseURL, timeout: 60_000, maxRetries: 1 });
   }
 
   async chat(req: ChatRequest): Promise<ChatResponse> {
@@ -25,7 +25,7 @@ export class LiveLLMClient implements LLMClient {
       content: msg?.content ?? null,
       toolCalls: (msg?.tool_calls ?? [])
         .filter((c: any) => c.type === "function")
-        .map((c: any) => ({ id: c.id, name: c.function.name, arguments: c.function.arguments })),
+        .map((c: any) => ({ id: c.id, name: c.function.name, arguments: c.function.arguments, ...(c.extra_content ? { extra: c.extra_content } : {}) })),
     };
   }
 }
@@ -36,7 +36,7 @@ function toWireMessage(m: ChatMessage) {
       role: "assistant",
       content: m.content,
       ...(m.toolCalls?.length
-        ? { tool_calls: m.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } })) }
+        ? { tool_calls: m.toolCalls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments }, ...(c.extra ? { extra_content: c.extra } : {}) })) }
         : {}),
     };
   }

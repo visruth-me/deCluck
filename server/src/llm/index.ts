@@ -9,6 +9,7 @@ export interface ToolCall {
   id: string;
   name: string;
   arguments: string; // raw JSON string exactly as the model produced it (validated by our code)
+  extra?: unknown; // provider data that must be echoed back unchanged (Gemini 3 "thought signatures")
 }
 
 export type ChatMessage =
