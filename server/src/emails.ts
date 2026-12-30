@@ -14,9 +14,6 @@ export function foldStats(groups: StatsGroup[]) {
   return stats;
 }
 
-// ---------------------------------------------------------------- shaping
-
-/** Compact form used in lists and tool results (no full body, keeps LLM context small). */
 export function toSummary(e: Email) {
   return {
     id: e.id,
@@ -29,8 +26,6 @@ export function toSummary(e: Email) {
     summary: e.analysis?.summary ?? null,
   };
 }
-
-// ----------------------------------------------------------------- search
 
 const tokenize = (s: string) =>
   [...new Set((s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w)))];
@@ -45,13 +40,9 @@ export interface SearchParams {
   limit?: number;
 }
 
-/**
- * Structured filters go to the store; free-text matching is scored here.
- * Fine for an MVP inbox. At Gmail scale you would push this into a text index.
- */
 export async function searchEmails(store: EmailStore, p: SearchParams): Promise<Email[]> {
   const candidates = await store.list({ status: p.status, category: p.category, sender: p.sender, before: p.before, after: p.after });
-  const limit = p.limit ?? 10; // callers cap this: the tool schema allows <=25, the REST route <=100
+  const limit = p.limit ?? 10;
   const terms = tokenize(p.query ?? "");
   if (terms.length === 0) return candidates.slice(0, limit);
 
@@ -76,8 +67,6 @@ export async function searchEmails(store: EmailStore, p: SearchParams): Promise<
     .map((s) => s.e);
 }
 
-// ---------------------------------------------------------------- related
-
 export async function findRelated(store: EmailStore, source: Email, limit = 8) {
   const mine = new Set((source.analysis?.entities ?? []).map((x) => x.toLowerCase()));
   const myWords = new Set(tokenize(source.analysis?.topic ?? source.subject).filter((w) => w.length >= 5));
@@ -98,12 +87,6 @@ export async function findRelated(store: EmailStore, source: Email, limit = 8) {
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-// ---------------------------------------------------------------- context
-
-/**
- * Deterministic date maths lives HERE, in plain code. The LLM extracts dates;
- * it never decides whether one has passed.
- */
 export function buildContext(e: Email, now: Date) {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const base = { emailId: e.id, subject: e.subject, from: `${e.fromName} <${e.fromAddress}>`, status: e.status, receivedAt: e.receivedAt.toISOString(), ageInDays: Math.floor((now.getTime() - e.receivedAt.getTime()) / DAY) };

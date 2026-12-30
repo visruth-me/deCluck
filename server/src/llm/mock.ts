@@ -1,13 +1,6 @@
 import type { Category } from "../types";
 import type { ChatMessage, ChatRequest, ChatResponse, LLMClient, ToolCall } from "./index";
 
-/**
- * OFFLINE STAND-IN, NOT AN AGENT.
- * It exists so tests and demos run without an API key. It follows a fixed
- * search -> inspect -> recommend -> summarise script and uses keyword rules for analysis.
- * The real reasoning lives in LiveLLMClient; the loop, tools and guardrails around this
- * class are the same code in both modes.
- */
 export class MockLLMClient implements LLMClient {
   readonly mode = "mock" as const;
   readonly model = "mock-heuristic-v1";
@@ -18,8 +11,6 @@ export class MockLLMClient implements LLMClient {
     return { content: "Mock mode: no further summary available.", toolCalls: [] };
   }
 }
-
-// ---------------------------------------------------------------- analysis
 
 const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
 const DATE_RX = new RegExp(`(${MONTHS})\\s+(\\d{1,2}),\\s+(\\d{4})`, "g");
@@ -81,8 +72,6 @@ function mockAnalyze(messages: ChatMessage[]) {
     entities: [...entities].slice(0, 6),
   };
 }
-
-// ------------------------------------------------------------ agent script
 
 const STOP = new Set(["help","please","find","show","clean","cleanup","emails","email","mail","related","about","that","this","with","from","which","what","have","should","need","needs","into","identify","recommend","keep","archive","review","messages","inbox","those","there","their","them","more","longer","relevant","old","older","upcoming","important","attention","require","requires","topic","conversations","conversation","deadlines","deadline","events","event","anything","everything","tell","give","list","check","look","going","been","will","would","could","some","just","please"]);
 

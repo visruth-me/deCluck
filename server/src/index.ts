@@ -1,7 +1,3 @@
-// The one entry point.
-//   npm run dev                MongoDB (see MONGODB_URI)
-//   npm run dev:memory         no database; data resets on restart
-//   add --reset                wipe emails, runs and recommendations first
 import { analyzePending } from "./analysis";
 import { createApp } from "./app";
 import { loadConfig } from "./config";
@@ -27,8 +23,6 @@ async function main() {
   const llm = createLLM(cfg);
   console.log(`Ingested ${await ingestEmails(new SampleEmailProvider(), stores.emails)} new sample emails.`);
 
-  // Analyze in the background so the server starts at once. ANALYZE_WITH_MOCK=true keeps
-  // bulk analysis on the free offline heuristic and saves the real model's quota for the agent.
   analyzePending(stores.emails, cfg.ANALYZE_WITH_MOCK === "true" ? new MockLLMClient() : llm)
     .then((r) => { if (r.analyzed || r.failed.length) console.log(`Analysis: ${r.analyzed} done, ${r.failed.length} failed`, r.failed.slice(0, 3)); })
     .catch((e) => console.error("Background analysis crashed:", e));

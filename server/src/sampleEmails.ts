@@ -18,7 +18,6 @@ export function buildSampleEmails(now: Date = new Date()): RawEmail[] {
   });
 
   return [
-    // ---- Nexus Dev Summit: a full conference thread that is now over ----
     mail(75, "nexus", "Nexus Dev Summit", "hello@nexusdevsummit.example", "You're invited: Nexus Dev Summit 2026",
       `Hi,\n\nNexus Dev Summit, our annual developer conference, is back! Join 2,000 developers on ${D(-30)} for talks on web performance, platform engineering and developer tooling.\n\nEarly-bird tickets (30% off) are available until ${D(-60)}.\n\nRegister at nexusdevsummit.example/register\n\nThe Nexus team`),
     mail(70, "nexus", "Nexus Dev Summit", "billing@nexusdevsummit.example", "Receipt: Nexus Dev Summit 2026 student ticket",

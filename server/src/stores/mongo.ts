@@ -67,7 +67,6 @@ const RecommendationModel = model("Recommendation", recommendationSchema);
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Mongoose documents -> plain domain objects. Everything outside this file sees only these.
 function toEmail(d: any): Email {
   const o = d.toObject ? d.toObject() : d;
   return {

@@ -29,20 +29,13 @@ export interface AgentDeps {
   stores: Stores;
   llm: LLMClient;
   now?: () => Date;
-  maxSteps?: number; // max LLM round-trips
-  maxToolCalls?: number; // max tool executions in total
+  maxSteps?: number;
+  maxToolCalls?: number;
   tools?: Tool[];
 }
 
-const MAX_RESULT_CHARS = 12_000; // what we feed back to the model; the full result is still stored
+const MAX_RESULT_CHARS = 12_000;
 
-/**
- * The agent loop. Each turn:
- *   1. send the conversation + tool definitions to the LLM
- *   2. if it asks for tools: validate args, run them, append results, go to 1
- *   3. if it answers in plain text: that is the final answer, stop
- * Limits: maxSteps LLM calls and maxToolCalls tool executions. Every step is persisted.
- */
 export async function runAgent(goal: string, deps: AgentDeps): Promise<AgentRun> {
   const { stores, llm } = deps;
   const now = deps.now ?? (() => new Date());
@@ -83,11 +76,10 @@ export async function runAgent(goal: string, deps: AgentDeps): Promise<AgentRun>
         run.steps.push(step);
         messages.push({ role: "tool", toolCallId: call.id, name: call.name, content: clip(JSON.stringify(step.result)) });
       }
-      await stores.runs.save(run); // persist progress after every turn
+      await stores.runs.save(run); 
     }
 
     if (!finished) {
-      // Step limit reached: ask for a wrap-up with no tools so the user still gets an answer.
       messages.push({ role: "user", content: "You have reached the step limit. Without calling any tools, summarise what you found and recommended so far." });
       const res = await llm.chat({ messages });
       run.llmCalls++;
@@ -130,7 +122,6 @@ async function executeTool(call: ToolCall, tools: Tool[], ctx: ToolContext, step
     step.result = await tool.handler(parsed.data, ctx);
   } catch (err) {
     step.isError = true;
-    // Expected problems (ToolError) are shown as-is; surprises get a generic message so internals don't leak to the model.
     step.result = { error: err instanceof ToolError ? err.message : "The tool failed unexpectedly." };
     if (!(err instanceof ToolError)) console.error(`[agent] tool ${call.name} crashed:`, err);
   }

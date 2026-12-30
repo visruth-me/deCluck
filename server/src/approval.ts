@@ -4,10 +4,6 @@ export class ApprovalError extends Error {
   constructor(message: string, readonly httpStatus: 404 | 409) { super(message); }
 }
 
-/**
- * The ONLY place an email's state changes as a result of the agent's work, and it can only
- * be reached through an explicit user approval. "Archive" is a status flag: nothing is deleted.
- */
 export async function decideRecommendation(stores: Stores, id: string, decision: "APPROVED" | "REJECTED", now = new Date()): Promise<Recommendation> {
   const rec = await stores.recommendations.get(id);
   if (!rec) throw new ApprovalError("Recommendation not found", 404);

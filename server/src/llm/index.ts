@@ -1,6 +1,3 @@
-// The only thing the agent and analyzer know about "the model".
-// LiveLLMClient talks to a real model over the network; MockLLMClient lets tests and demos run offline.
-
 import type { Config } from "../config";
 import { MockLLMClient } from "./mock";
 import { LiveLLMClient } from "./live";
@@ -8,8 +5,8 @@ import { LiveLLMClient } from "./live";
 export interface ToolCall {
   id: string;
   name: string;
-  arguments: string; // raw JSON string exactly as the model produced it (validated by our code)
-  extra?: unknown; // provider data that must be echoed back unchanged (Gemini 3 "thought signatures")
+  arguments: string;
+  extra?: unknown;
 }
 
 export type ChatMessage =
@@ -20,13 +17,13 @@ export type ChatMessage =
 export interface ToolSpec {
   name: string;
   description: string;
-  parameters: Record<string, unknown>; // JSON Schema
+  parameters: Record<string, unknown>;
 }
 
 export interface ChatRequest {
   messages: ChatMessage[];
   tools?: ToolSpec[];
-  json?: boolean; // ask for a JSON object response (used for email analysis)
+  json?: boolean;
 }
 
 export interface ChatResponse {

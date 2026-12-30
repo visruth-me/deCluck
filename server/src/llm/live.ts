@@ -1,6 +1,3 @@
-// The "openai" npm package is just an HTTP client for the chat-completions API format.
-// Many providers (Gemini, Groq, Ollama...) copy that format, so one client works for all of them:
-// choose the provider with LLM_BASE_URL and LLM_MODEL.
 import OpenAI from "openai";
 import type { ChatMessage, ChatRequest, ChatResponse, LLMClient } from "./index";
 

@@ -9,13 +9,12 @@ export interface ToolContext {
   now: () => Date;
 }
 
-/** An expected, recoverable problem (bad id, guardrail hit). Its message goes back to the model so it can adjust. */
 export class ToolError extends Error {}
 
 export interface Tool<A = any> {
   name: string;
   description: string;
-  schema: ZodType<A>; // validates the model's arguments; also becomes the JSON schema the model sees
+  schema: ZodType<A>;
   handler(args: A, ctx: ToolContext): Promise<unknown>;
 }
 
@@ -28,7 +27,6 @@ async function requireEmail(ctx: ToolContext, id: string) {
   return email;
 }
 
-// 1. search_emails ---------------------------------------------------------
 const searchArgs = z.object({
   query: z.string().max(200).optional().describe("Keywords, e.g. 'conference registration'"),
   sender: z.string().max(100).optional().describe("Part of the sender's name or address"),
@@ -52,7 +50,6 @@ const searchEmailsTool: Tool<z.infer<typeof searchArgs>> = {
   },
 };
 
-// 2. get_email_details -----------------------------------------------------
 const detailsArgs = z.object({ emailId });
 const getEmailDetails: Tool<z.infer<typeof detailsArgs>> = {
   name: "get_email_details",
@@ -64,7 +61,6 @@ const getEmailDetails: Tool<z.infer<typeof detailsArgs>> = {
   },
 };
 
-// 3. search_related_emails -------------------------------------------------
 const relatedArgs = z.object({
   emailId: emailId.optional().describe("Find emails related to this one (same thread, sender, shared entities or topic)"),
   topic: z.string().max(200).optional().describe("Or find emails about this topic"),
@@ -84,7 +80,6 @@ const searchRelated: Tool<z.infer<typeof relatedArgs>> = {
   },
 };
 
-// 4. get_email_context -----------------------------------------------------
 const contextArgs = z.object({ emailId });
 const getEmailContext: Tool<z.infer<typeof contextArgs>> = {
   name: "get_email_context",
@@ -95,7 +90,6 @@ const getEmailContext: Tool<z.infer<typeof contextArgs>> = {
   },
 };
 
-// 5. recommend_email_action ------------------------------------------------
 const recommendArgs = z.object({
   emailId,
   action: z.enum(["KEEP", "ARCHIVE", "REVIEW"]).describe("KEEP: still useful. ARCHIVE: no longer relevant. REVIEW: unclear, the user should decide."),
@@ -107,7 +101,6 @@ const recommendAction: Tool<z.infer<typeof recommendArgs>> = {
   schema: recommendArgs,
   async handler({ emailId, action, reason }, ctx) {
     const email = await requireEmail(ctx, emailId);
-    // Guardrails live in code, not in the prompt:
     if (email.status === "ARCHIVED") throw new ToolError(`Email "${email.subject}" is already archived; no recommendation needed.`);
     if (action === "ARCHIVE") {
       const c = buildContext(email, ctx.now());
@@ -123,7 +116,6 @@ const recommendAction: Tool<z.infer<typeof recommendArgs>> = {
 
 export const ALL_TOOLS: Tool[] = [searchEmailsTool, getEmailDetails, searchRelated, getEmailContext, recommendAction];
 
-/** The JSON schemas the LLM sees are generated from the same zod schemas we validate with. */
 export function toolSpecs(tools: Tool[] = ALL_TOOLS): ToolSpec[] {
   return tools.map((t) => {
     const { $schema, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;

@@ -4,7 +4,6 @@ import type { ChatMessage, LLMClient } from "./llm";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date must be YYYY-MM-DD").refine((s) => !Number.isNaN(Date.parse(s + "T00:00:00Z")), "not a real date");
 
-/** What we require from the LLM. Anything else is rejected, never stored. */
 const AnalysisOutputSchema = z.object({
   topic: z.string().min(1).max(160),
   summary: z.string().min(1).max(600),
@@ -42,7 +41,6 @@ export async function analyzeEmail(email: Email, llm: LLMClient): Promise<EmailA
       return { ...parsed, model: llm.model };
     } catch (err) {
       lastError = err instanceof z.ZodError ? err.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : String(err);
-      // Retry once, telling the model exactly what was wrong.
       messages.push({ role: "assistant", content: res.content ?? "" });
       messages.push({ role: "user", content: `That JSON was invalid: ${lastError}. Reply again with only the corrected JSON object.` });
     }
@@ -50,7 +48,6 @@ export async function analyzeEmail(email: Email, llm: LLMClient): Promise<EmailA
   throw new AnalysisError(`Analysis failed validation for email ${email.id}: ${lastError}`);
 }
 
-/** Analyze every email that has no analysis yet. One failure never blocks the rest. */
 export async function analyzePending(store: EmailStore, llm: LLMClient, opts: { concurrency?: number } = {}) {
   const pending = (await store.list()).filter((e) => !e.analysis);
   const result = { analyzed: 0, failed: [] as { emailId: string; error: string }[] };
