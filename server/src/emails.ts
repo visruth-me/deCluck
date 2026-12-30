@@ -2,9 +2,6 @@ import type { Category, Email, EmailStatus, EmailStore, StatsGroup } from "./typ
 
 const DAY = 86_400_000;
 
-// ---------------------------------------------------------------- stats
-
-/** Folds the store's grouped counts into the numbers the stats endpoint returns. */
 export function foldStats(groups: StatsGroup[]) {
   const stats = { total: 0, inbox: 0, archived: 0, unanalyzed: 0, byCategory: {} as Record<string, number> };
   for (const g of groups) {

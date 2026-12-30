@@ -2,10 +2,6 @@ import type { RawEmail } from "./types";
 
 const DAY = 86_400_000;
 
-/**
- * Builds a realistic inbox relative to `now`, so "upcoming" and "past" always make sense
- * whenever the app is seeded. Dates in bodies are written as "January 5, 2027".
- */
 export function buildSampleEmails(now: Date = new Date()): RawEmail[] {
   const ago = (days: number) => new Date(now.getTime() - days * DAY);
   const D = (offset: number) =>

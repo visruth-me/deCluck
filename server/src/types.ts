@@ -1,8 +1,3 @@
-// All shared types in one place: the domain objects, then the data-access interfaces.
-// The agent, tools and services only know about these, never about Mongoose or Gmail.
-
-// ---------------------------------------------------------------- domain
-
 export const CATEGORIES = [
   "event",
   "conference",
@@ -20,8 +15,8 @@ export type Category = (typeof CATEGORIES)[number];
 export type EmailStatus = "INBOX" | "ARCHIVED";
 
 export interface EmailDate {
-  label: string; // e.g. "Early-bird registration closes"
-  date: string; // ISO date, YYYY-MM-DD
+  label: string;
+  date: string;
   kind: "deadline" | "event" | "other";
 }
 
@@ -36,7 +31,6 @@ export interface EmailAnalysis {
   model: string;
 }
 
-/** What a mail source (sample data now, Gmail later) hands to ingestion. */
 export interface RawEmail {
   externalId: string;
   threadId: string;
@@ -65,7 +59,7 @@ export interface Recommendation {
   status: RecommendationStatus;
   createdAt: Date;
   decidedAt?: Date;
-  executed: boolean; // true once an approved ARCHIVE has actually been applied
+  executed: boolean;
 }
 
 export interface AgentStep {
@@ -81,7 +75,7 @@ export type RunStatus = "running" | "completed" | "max_steps" | "failed";
 export interface AgentRun {
   id: string;
   goal: string;
-  mode: string; // "live" | "mock"
+  mode: string;
   model: string;
   status: RunStatus;
   steps: AgentStep[];
@@ -91,13 +85,10 @@ export interface AgentRun {
   startedAt: Date;
 }
 
-// ----------------------------------------------------- data-access interfaces
-// Mongoose implements them for the real app; an in-memory version is used by tests.
-
 export interface EmailFilter {
   status?: EmailStatus;
   category?: Category;
-  sender?: string; // substring match on name or address
+  sender?: string;
   before?: Date;
   after?: Date;
 }
@@ -108,7 +99,6 @@ export interface EmailStore {
   list(filter?: EmailFilter): Promise<Email[]>;
   countGroups(): Promise<StatsGroup[]>;
   get(id: string): Promise<Email | null>;
-  /** Insert emails that are not stored yet (matched by externalId). Returns how many were new. */
   insertNew(emails: RawEmail[]): Promise<number>;
   setAnalysis(id: string, analysis: EmailAnalysis): Promise<void>;
   setStatus(id: string, status: EmailStatus): Promise<void>;
@@ -127,7 +117,6 @@ export interface RecommendationFilter {
 }
 
 export interface RecommendationStore {
-  /** One recommendation per (run, email): a later call for the same pair replaces a PENDING one. */
   upsertForRun(rec: Pick<Recommendation, "runId" | "emailId" | "action" | "reason">): Promise<Recommendation>;
   get(id: string): Promise<Recommendation | null>;
   list(filter?: RecommendationFilter): Promise<Recommendation[]>;
@@ -139,6 +128,5 @@ export interface Stores {
   emails: EmailStore;
   runs: RunStore;
   recommendations: RecommendationStore;
-  /** Dev reset: wipe everything. Used by `--reset`. */
   reset(): Promise<void>;
 }
