@@ -112,7 +112,6 @@ npm run build
 
 - Uses sample email data instead of connecting to a real Gmail inbox.
 - Email archiving is simulated within the application.
-- Mock mode uses predefined logic rather than an actual LLM.
 - Live model behaviour depends on the configured provider and model.
 - Free API tiers may rate-limit live runs.
 
